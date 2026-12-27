@@ -1,0 +1,61 @@
+{
+  "name": "prism-code-story",
+  "version": "1.0.0",
+  "description": "PRISM — Code in. Story out. Evidence-backed repository intelligence and editable presentations.",
+  "type": "module",
+  "private": true,
+  "license": "MIT",
+  "bin": {
+    "prism": "dist/cli/index.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "files": [
+    "dist",
+    "npm-shrinkwrap.json",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && node scripts/bundle-vendors.mjs",
+    "dev": "tsx src/cli/index.ts",
+    "test": "vitest run",
+    "test:watch": "vitest",
+    "format": "prettier --write src tests scripts/*.mjs",
+    "format:check": "prettier --check src tests scripts/*.mjs",
+    "check": "npm run build && npm test",
+    "demo": "npm run build && node dist/cli/index.js examples/taskboard --offline --no-interactive --output prism-output",
+    "prepack": "npm run build"
+  },
+  "dependencies": {
+    "@inquirer/prompts": "^8.8.2",
+    "@mermaid-js/mermaid-cli": "^12.2.0",
+    "chalk": "^6.0.1",
+    "commander": "^15.1.0",
+    "fast-glob": "^3.3.3",
+    "ignore": "^7.0.18",
+    "jszip": "^3.10.2",
+    "ora": "^10.0.0",
+    "pdf-lib": "^1.17.1",
+    "sharp": "^0.35.6",
+    "typescript": "^5.9.3",
+    "zod": "^4.6.7"
+  },
+  "overrides": {
+    "image-size": "^2.4.0",
+    "css-what": "^8.1.0",
+    "domutils": "^4.1.2"
+  },
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "esbuild": "^0.28.2",
+    "pptxgenjs": "4.0.0",
+    "prettier": "^3.10.3",
+    "svgo": "^4.1.0",
+    "tsx": "^4.23.16",
+    "vitest": "^5.1.2"
+  }
+}

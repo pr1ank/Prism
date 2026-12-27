@@ -1,0 +1,11 @@
+node_modules/
+dist/
+coverage/
+.env*
+!.env.example
+.prism*/
+prism-output*/
+*.backup-*/
+.tools/
+tmp/
+*.tgz

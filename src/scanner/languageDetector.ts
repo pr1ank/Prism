@@ -1,0 +1,32 @@
+import path from 'node:path';
+const languages: Record<string, string> = {
+  '.ts': 'TypeScript',
+  '.tsx': 'TypeScript',
+  '.mts': 'TypeScript',
+  '.cts': 'TypeScript',
+  '.js': 'JavaScript',
+  '.jsx': 'JavaScript',
+  '.mjs': 'JavaScript',
+  '.cjs': 'JavaScript',
+  '.py': 'Python',
+  '.java': 'Java',
+  '.go': 'Go',
+  '.rs': 'Rust',
+  '.c': 'C',
+  '.h': 'C',
+  '.cpp': 'C++',
+  '.cc': 'C++',
+  '.hpp': 'C++',
+  '.cs': 'C#',
+  '.kt': 'Kotlin',
+  '.vue': 'Vue',
+  '.svelte': 'Svelte',
+  '.sql': 'SQL',
+  '.prisma': 'Prisma',
+  '.html': 'HTML',
+  '.css': 'CSS',
+  '.scss': 'SCSS',
+  '.md': 'Markdown',
+};
+export const languageFor = (file: string): string =>
+  languages[path.extname(file).toLowerCase()] ?? 'Configuration';
