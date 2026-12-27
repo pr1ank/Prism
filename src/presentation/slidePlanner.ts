@@ -6,9 +6,15 @@ export function planSlides(
   narrative: Narrative,
   mode: Mode,
   assets: string[] = [],
+  offline = false,
 ): Slide[] {
   const slides: Slide[] = [
-    { title: repo.name, subtitle: modeLabels[mode], layout: 'title', claims: [narrative.summary] },
+    {
+      title: repo.name,
+      subtitle: `${modeLabels[mode]}${offline ? ' · Static analysis' : ''}`,
+      layout: 'title',
+      claims: [narrative.summary],
+    },
   ];
   const missing = (title: string, description: string) => claim(title, description, [], 'missing');
   const category = (categories: string[]) =>
@@ -47,7 +53,7 @@ export function planSlides(
         break;
       case 'features':
         push(
-          'Core capabilities',
+          offline ? 'Documented capabilities and source observations' : 'Core capabilities',
           'cards',
           narrative.features,
           'No feature-level evidence found in the scanned subset.',
@@ -131,10 +137,14 @@ export function planSlides(
         break;
       case 'workflow':
         slides.push({
-          title: narrative.workflows.length
-            ? 'Workflows and data movement'
-            : 'Workflow needs confirmation',
-          subtitle: 'Inferred flows remain distinct from source dependencies',
+          title: offline
+            ? 'Source relationships and declared routes'
+            : narrative.workflows.length
+              ? 'Workflows and data movement'
+              : 'Workflow needs confirmation',
+          subtitle: offline
+            ? 'Static analysis does not establish execution order or user journeys'
+            : 'Inferred flows remain distinct from source dependencies',
           layout: 'workflow',
           diagram: 'workflow',
           claims: narrative.workflows.slice(0, 3),

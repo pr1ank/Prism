@@ -6,6 +6,7 @@ import { scanRepository } from '../src/scanner/fileScanner.js';
 import { configSchema } from '../src/types.js';
 import { sanitize, sensitivePath, localOllama } from '../src/utils/security.js';
 import { analyzeRepository } from '../src/intelligence/repositoryAnalyzer.js';
+import { staticNarrative } from '../src/intelligence/productAnalyzer.js';
 const temp: string[] = [];
 async function fixture(files: Record<string, string>) {
   const dir = await fs.mkdtemp(path.join(os.tmpdir(), 'prism-test-'));
@@ -113,6 +114,47 @@ describe('privacy', () => {
   });
 });
 describe('evidence extraction', () => {
+  it('uses root README prose instead of markup, code or nested package descriptions', async () => {
+    const dir = await fixture({
+      'README.md': [
+        '<div align="center" data-description="not a product description">',
+        '# Project',
+        '**A promotional tagline that is not the product description.**',
+        '```sh',
+        'echo this is a long command that must not become a product summary',
+        '```',
+        'Project organizes research notes into searchable collections.',
+        '## Features',
+        '- Search notes by title and organize them into collections.',
+      ].join('\n'),
+      'aaa/README.md': 'This nested package is a different product with unrelated functionality.',
+      'src/main.ts': 'export function unrelatedHelper() {}',
+    });
+    const repo = analyzeRepository(await scanRepository(dir, configSchema.parse({})));
+    const narrative = staticNarrative(repo);
+    expect(narrative.summary.description).toBe(
+      'Project organizes research notes into searchable collections.',
+    );
+    expect(narrative.features).toHaveLength(1);
+    expect(narrative.features[0]).toMatchObject({
+      status: 'inferred',
+      description: 'README describes: Search notes by title and organize them into collections.',
+    });
+    const evidence = repo.evidence.find((item) => item.id === narrative.summary.evidence[0]);
+    expect(evidence).toMatchObject({ path: 'README.md', line: 7, endLine: 7 });
+  });
+  it('does not promote helper symbols or a nested README into product claims', async () => {
+    const dir = await fixture({
+      'src/main.ts': 'export function helper() {}',
+      'vendor/README.md': 'An unrelated package processes customer payments and billing.',
+    });
+    const narrative = staticNarrative(
+      analyzeRepository(await scanRepository(dir, configSchema.parse({}))),
+    );
+    expect(narrative.summary.status).toBe('missing');
+    expect(narrative.summary.evidence).toEqual([]);
+    expect(narrative.features).toEqual([]);
+  });
   it('uses AST nodes, ignores commented routes, and resolves local imports', async () => {
     const dir = await fixture({
       'package.json': JSON.stringify({ dependencies: { express: '5', react: '19', pg: '8' } }),

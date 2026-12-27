@@ -5,7 +5,7 @@ import { configSchema, modes, providers, themes, type RunOptions } from '../type
 import { exists } from '../utils/fileUtils.js';
 import { banner, log } from '../utils/logger.js';
 import { runPrism } from '../pipeline.js';
-import { promptPreferences, consent } from './prompts.js';
+import { promptPreferences, promptApiKey, consent } from './prompts.js';
 const positive = (value: string) => {
   const n = Number(value);
   if (!Number.isSafeInteger(n) || n <= 0)
@@ -89,7 +89,11 @@ export function createCommand(signal?: AbortSignal): Command {
       approvedPayload: raw.approvedPayload as string | undefined,
       signal,
     };
-    const result = await runPrism(options, interactive ? consent : undefined);
+    const result = await runPrism(
+      options,
+      interactive ? consent : undefined,
+      interactive ? () => promptApiKey(config) : undefined,
+    );
     if (result.requiresApproval) {
       process.exitCode = 2;
       return;

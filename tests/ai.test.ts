@@ -81,6 +81,23 @@ describe('structured intelligence', () => {
   });
 });
 describe('provider contracts', () => {
+  it.each([
+    ['ENOTFOUND', 'hostname could not be resolved'],
+    ['ECONNREFUSED', 'connection was refused'],
+    ['UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'certificate validation failed'],
+    ['UND_ERR_CONNECT_TIMEOUT', 'timed out'],
+    ['ECONNRESET', 'No HTTP response was received'],
+  ])('explains %s without exposing error payloads', async (code, message) => {
+    const fetcher = vi
+      .fn()
+      .mockRejectedValue(Object.assign(new Error('sensitive provider data'), { cause: { code } }));
+    await expect(postJson('https://example.com', {}, {}, { fetcher, retries: 0 })).rejects.toThrow(
+      message,
+    );
+    await expect(
+      postJson('https://example.com', {}, {}, { fetcher, retries: 0 }),
+    ).rejects.not.toThrow('sensitive');
+  });
   it('retries rate limits but hides provider error bodies', async () => {
     const fetcher = vi
       .fn()

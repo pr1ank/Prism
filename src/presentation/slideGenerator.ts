@@ -152,11 +152,15 @@ export async function generatePresentation(
       text(shorten(plan.title, 65), 0.7, 2.05, 8.4, 1.65, 48, theme.foreground, true, 'Title');
       text(plan.subtitle ?? '', 0.74, 4.08, 7.8, 0.5, 24, theme.muted, false, 'Subtitle');
       text(
-        'A source-backed view of the product and its implementation',
+        shorten(
+          plan.claims[0]?.description ??
+            'A source-backed view of the product and its implementation',
+          230,
+        ),
         0.74,
         5.65,
         7.4,
-        0.7,
+        1.05,
         17,
         theme.muted,
       );

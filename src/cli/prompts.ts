@@ -1,6 +1,17 @@
-import { select, confirm } from '@inquirer/prompts';
+import { select, confirm, password } from '@inquirer/prompts';
 import { modes, providers, type Config } from '../types.js';
 import { modeLabels } from '../templates/index.js';
+export async function promptApiKey(config: Config): Promise<void> {
+  if (config.provider === 'ollama') return;
+  const variable = config.provider === 'openai' ? 'OPENAI_API_KEY' : 'GEMINI_API_KEY';
+  if (process.env[variable]?.trim()) return;
+  const key = await password({
+    message: `Enter your ${config.provider === 'openai' ? 'OpenAI' : 'Gemini'} API key (used for this run only)`,
+    mask: '*',
+    validate: (value) => Boolean(value.trim()) || 'An API key is required.',
+  });
+  process.env[variable] = key.trim();
+}
 export async function promptPreferences(config: Config, provided: Set<string>): Promise<Config> {
   if (!provided.has('mode'))
     config.mode = await select({

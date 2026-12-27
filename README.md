@@ -61,7 +61,7 @@ Themes: `dark`, `minimal`, `startup`, `corporate`, `academic`. Content expands o
 
 ## AI providers
 
-Set keys in your shell or secret manager. PRISM does **not** load `.env` files or accept keys in JSON configuration.
+Interactive cloud runs prompt for a masked API key if it is missing from the environment, after you approve sending the payload. The key is kept only in the running process and is not saved to disk. For non-interactive runs, set keys in your shell or secret manager. PRISM does **not** load `.env` files or accept keys in JSON configuration.
 
 ```bash
 export GEMINI_API_KEY="your-key"
@@ -95,6 +95,8 @@ prism . --provider gemini --allow-cloud --no-interactive --format both
 ```
 
 `--offline` uses only static observations and clearly marks unavailable product interpretation. It is useful for private projects, reproducible testing, and checking exports without credentials.
+
+`prism --offline` analyzes your current working directory. To analyze another project, pass its path: `prism "C:/path/to/project" --offline`. The CLI prints the resolved folder. Offline decks use the root README for the product description and explicitly label documented capabilities as inferred; helper function names and imports do not establish product features or user workflows. For AI interpretation, omit `--offline` and choose a configured provider, including Ollama for local inference.
 
 ## Output
 

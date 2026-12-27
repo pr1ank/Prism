@@ -29,6 +29,7 @@ export interface RunResult {
 export async function runPrism(
   options: RunOptions,
   onConsent?: (file: string, sha: string) => Promise<boolean>,
+  onCredentials?: () => Promise<void>,
 ): Promise<RunResult> {
   const root = await fs.realpath(path.resolve(options.repository));
   const output = path.resolve(options.output);
@@ -81,7 +82,13 @@ export async function runPrism(
   };
   try {
     const scan = await step('Scan repository', () => scanRepository(root, options, options.signal));
-    log(`${scan.name}: ${scan.files.length} files scanned`);
+    log(`Repository: ${root}\n${scan.name}: ${scan.files.length} files scanned`);
+    if (options.offline) {
+      const message =
+        'Offline mode uses README descriptions and static declarations; it does not interpret product behavior. For AI interpretation, omit --offline and select a provider.';
+      result.warnings.push(message);
+      warn(message);
+    }
     const repo = await step('Build evidence and architecture index', async () =>
       analyzeRepository(scan),
     );
@@ -124,6 +131,7 @@ export async function runPrism(
         );
       return result;
     }
+    if (!options.offline) await onCredentials?.();
     let cacheDir: string | undefined;
     if (options.cache) {
       cacheDir = path.join(root, '.prism-cache');
@@ -172,7 +180,7 @@ export async function runPrism(
         result.warnings.push(`Skipped unreadable image: ${candidate.file}`);
       }
     }
-    const slides = planSlides(repo, narrative, options.mode, assets);
+    const slides = planSlides(repo, narrative, options.mode, assets, options.offline);
     result.slideCount = slides.length;
     await writeJson(path.join(analysisDir, 'features.json'), narrative.features);
     await writeJson(path.join(analysisDir, 'product-analysis.json'), narrative);

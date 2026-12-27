@@ -205,9 +205,40 @@ export function analyzeRepository(scan: ScanResult): RepositoryAnalysis {
       else result.technologies.push({ name: 'Docker', category: 'Deployment', evidence: [id] });
       observe(file, 1, 'config', 'Container configuration', file.path);
     }
-    if (/README[^/]*$/i.test(file.path)) {
+    if (/(?:^|\/)README(?:\.[^/]+)?$/i.test(file.path)) {
+      let fence: string | undefined;
+      let section = '';
       file.content.split('\n').forEach((line, index) => {
-        if (line.trim() && index < 100) add(file, index + 1, 'documentation', 'README', line);
+        const trimmed = line.trim();
+        const marker = trimmed.match(/^(`{3,}|~{3,})/);
+        if (marker) {
+          if (!fence) fence = marker[1]!;
+          else if (marker[1]![0] === fence[0] && marker[1]!.length >= fence.length)
+            fence = undefined;
+          return;
+        }
+        if (fence) return;
+        const heading = trimmed.match(/^#{1,6}\s+(.+)/);
+        if (heading) {
+          section = heading[1]!.toLowerCase();
+          return;
+        }
+        if (!trimmed || /^(?:<|[|!\[]|[-*_]{3,}$)/.test(trimmed)) return;
+        const prose = trimmed
+          .replace(/^[-*+]\s+/, '')
+          .replace(/\[([^\]]+)\]\([^)]*\)/g, '$1')
+          .replace(/[*_`]/g, '')
+          .trim();
+        if (prose.length < 30 || /^\*\*.*\*\*$/.test(trimmed)) return;
+        const kind = /^(?:features|capabilities|key features|core features)$/.test(section)
+          ? 'documentation-feature'
+          : 'documentation';
+        const id = add(file, index + 1, kind, 'README', line);
+        evidence.set(id, {
+          ...evidence.get(id)!,
+          excerpt: prose.slice(0, 700),
+          endLine: index + 1,
+        });
       });
     }
   }

@@ -32,6 +32,18 @@ afterAll(async () => {
   await fs.rm(directory, { recursive: true, force: true });
 });
 describe('presentation design', () => {
+  it('labels offline relationships accurately and shows the product summary on the cover', async () => {
+    const slides = planSlides(repo, narrative, 'overview', [], true);
+    expect(slides[0]?.subtitle).toContain('Static analysis');
+    expect(slides.find((slide) => slide.layout === 'workflow')?.title).toBe(
+      'Source relationships and declared routes',
+    );
+    const file = path.join(directory, 'offline.pptx');
+    await generatePresentation(slides, repo, themeRegistry.dark, {}, file);
+    const zip = await JSZip.loadAsync(await fs.readFile(file));
+    const xml = await zip.file('ppt/slides/slide1.xml')!.async('string');
+    expect(xml).toContain(narrative.summary.description);
+  });
   it.each(modes)('plans %s with traceable claims and varied layouts', (mode) => {
     const slides = planSlides(repo, narrative, mode);
     expect(slides[0]?.layout).toBe('title');

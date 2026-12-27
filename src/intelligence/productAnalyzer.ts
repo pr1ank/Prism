@@ -14,7 +14,9 @@ export function claim(
   };
 }
 export function staticNarrative(repo: RepositoryAnalysis): Narrative {
-  const docs = repo.evidence.filter((e) => e.kind === 'documentation');
+  const docs = repo.evidence.filter(
+    (e) => e.kind === 'documentation' && /^README(?:\.[^/]+)?$/i.test(e.path),
+  );
   const intro = docs.find(
     (e) => !/^\s*(?:#|```|[|!\[]|[-*]\s)/.test(e.excerpt) && e.excerpt.trim().length > 30,
   );
@@ -68,15 +70,12 @@ export function staticNarrative(repo: RepositoryAnalysis): Narrative {
         tech.evidence,
       ),
     );
-  if (!features.length)
-    for (const symbol of repo.observations.filter((o) => o.kind === 'symbol').slice(0, 4))
-      features.push(
-        claim(
-          symbol.name,
-          `Source declares ${symbol.value}. Business purpose needs interpretation.`,
-          [symbol.evidence],
-        ),
-      );
+  const documentedFeatures = repo.evidence
+    .filter((e) => e.kind === 'documentation-feature' && /^README(?:\.[^/]+)?$/i.test(e.path))
+    .slice(0, 8)
+    .map((e) =>
+      claim('Documented capability', `README describes: ${e.excerpt}`, [e.id], 'inferred'),
+    );
   const workflows = repo.edges
     .slice(0, 6)
     .map((e) =>
@@ -91,9 +90,9 @@ export function staticNarrative(repo: RepositoryAnalysis): Narrative {
       ? claim(repo.name, intro.excerpt.split('\n')[0]!.trim(), [intro.id], 'inferred')
       : claim(
           repo.name,
-          'A software repository with the implementation elements shown in this presentation.',
-          repo.evidence.slice(0, 2).map((e) => e.id),
-          'inferred',
+          'No product description was found in the root README. Review the source observations with the project team.',
+          [],
+          'missing',
         ),
     problem: claim(
       'Problem to validate',
@@ -107,7 +106,7 @@ export function staticNarrative(repo: RepositoryAnalysis): Narrative {
       [],
       'missing',
     ),
-    features: features.slice(0, 16),
+    features: [...documentedFeatures, ...features].slice(0, 16),
     workflows,
     differentiators: [],
     opportunities: [
